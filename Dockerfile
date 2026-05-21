@@ -8,8 +8,8 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 WORKDIR /app
 
 # 의존성 파일 복사 및 설치 (캐싱 최적화)
-COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project
+COPY pyproject.toml ./
+RUN uv sync
 
 # 2. Runtime Stage
 FROM python:3.13-slim
