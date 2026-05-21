@@ -9,10 +9,13 @@ class Settings(BaseSettings):
     PORT: int = int(os.getenv("PORT", 8000))
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     
-    # Docker 환경의 설정 디렉토리 경로 (기본값: /app/config)
-    CONFIG_DIR: str = os.getenv("CONFIG_DIR", "/app/config" if os.getenv("DOCKER_ENV") else ".")
+    # Configuration directory path:
+    # 1. Use CONFIG_DIR env var if available
+    # 2. Use /app/config if DOCKER_ENV is true
+    # 3. Default to 'config' for local development
+    CONFIG_DIR: str = os.getenv("CONFIG_DIR", "/app/config" if os.getenv("DOCKER_ENV") else "config")
     
-    # 환경 변수에서 PROXY_TOKEN 로드 (Docker Compose 환경 변수 우선)
+    # Load PROXY_TOKEN from environment variables (Docker Compose env vars take precedence)
     PROXY_TOKEN: str = os.getenv("PROXY_TOKEN", "default_secure_token_change_me")
 
     @property

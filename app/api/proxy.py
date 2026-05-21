@@ -13,21 +13,17 @@ from app.core.config import settings
 logger = logging.getLogger("uvicorn.error")
 GOOGLE_API_BASE_URL = "https://generativelanguage.googleapis.com"
 
-logger = logging.getLogger("uvicorn.error")
-GOOGLE_API_BASE_URL = "https://generativelanguage.googleapis.com"
-
 def extract_retry_delay(body: bytes) -> Optional[int]:
     """
-    응답 바디에서 재시도 지연 시간(초)을 추출합니다.
+    Extracts the retry delay (in seconds) from the response body.
     """
     if not body:
         return None
 
     text = body.decode("utf-8", errors="ignore")
     
-    # 1. 구조화된 JSON (google.rpc.RetryInfo) 찾기
+    # 1. Search for structured JSON (google.rpc.RetryInfo)
     try:
-        # 바디 전체가 JSON이 아닐 수 있으므로, 패턴으로 찾아서 파싱
         match = re.search(r'\{"@type":"type\.googleapis\.com/google\.rpc\.RetryInfo".*?\}', text)
         if match:
             data = json.loads(match.group())
@@ -37,7 +33,7 @@ def extract_retry_delay(body: bytes) -> Optional[int]:
     except (json.JSONDecodeError, ValueError):
         pass
 
-    # 2. 비구조화된 텍스트 ("Please retry in ...s") 찾기
+    # 2. Search for unstructured text ("Please retry in ...s")
     match = re.search(r'Please retry in ([\d.]+)s', text)
     if match:
         try:
@@ -48,13 +44,13 @@ def extract_retry_delay(body: bytes) -> Optional[int]:
     return None
 
 async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
-    # 1. 요청 고유 ID 생성 및 설정된 최대 재시도 횟수 가져오기
+    # 1. Generate unique request ID for log tracking
     req_id = str(uuid.uuid4())[:8]
     max_retries = settings.get_max_retries()
     last_response = None
     
     for attempt in range(1, max_retries + 1):
-        # 2. 사용 가능한 키 선택 (Least Used)
+        # 2. Select an available key (Least Used)
         selected_key_obj = key_manager.get_available_key()
         
         if not selected_key_obj:
@@ -87,7 +83,7 @@ async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
             )
             rp_resp = await client.send(rp_req, stream=True)
 
-            # 3. 429 Too Many Requests 처리 (키 차단 및 재시도)
+            # 3. Handle 429 Too Many Requests (Block key and retry)
             if rp_resp.status_code == 429:
                 resp_body = await rp_resp.aread()
                 delay = extract_retry_delay(resp_body)
@@ -106,7 +102,7 @@ async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
                 last_response = (rp_resp.status_code, resp_body, dict(rp_resp.headers), key_index)
                 continue
 
-            # 4. 500번대 서버 에러 처리 (차단 없이 다음 키로 즉시 재시도)
+            # 4. Handle 500-series server errors (Retry with different key without blocking)
             if 500 <= rp_resp.status_code < 600:
                 resp_body = await rp_resp.aread()
                 logger.warning(f"[{req_id}] [Attempt {attempt}] [Key {key_index}:{key_name}] Server Error ({rp_resp.status_code}). Retrying with different key...")
@@ -115,7 +111,7 @@ async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
                 last_response = (rp_resp.status_code, resp_body, dict(rp_resp.headers), key_index)
                 continue
 
-            # 5. 성공 또는 기타 에러 응답 (400, 404 등)
+            # 5. Success or other error responses (400, 404, etc.)
             key_manager.increment_usage(selected_key)
             logger.info(f"[{req_id}] [Attempt {attempt}] [Key {key_index}:{key_name}] Result: {rp_resp.status_code}")
 
@@ -133,7 +129,7 @@ async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
             err_headers = {"X-Proxy-Key-Index": str(key_index)}
             return Response(content=f"Proxy Error: {str(e)}", status_code=502, headers=err_headers)
 
-    # 모든 시도 횟수를 소진했거나 사용 가능한 키가 없는 경우 마지막 응답 반환
+    # Return the last response if all attempts are exhausted or no keys are available
     if last_response:
         status, body, headers, key_index = last_response
         final_headers = dict(headers)

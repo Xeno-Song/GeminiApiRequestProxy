@@ -7,15 +7,15 @@ from app.core.config import settings
 from app.core.key_manager import key_manager
 from app.api.proxy import proxy_handler
 
-# 전역 HTTP 클라이언트 (타임아웃을 None으로 설정하여 스트리밍 끊김 방지)
+# Global HTTP Client (Set timeout=None to prevent stream disconnection)
 http_client = httpx.AsyncClient(timeout=None)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # 서버 시작 시 키 로드 및 클라이언트 준비
+    # Load keys from config file during server startup
     key_manager.load()
     yield
-    # 서버 종료 시 클라이언트 닫기
+    # Close client during server shutdown
     await http_client.aclose()
 
 app = FastAPI(title="Gemini Rolling API Proxy", lifespan=lifespan)

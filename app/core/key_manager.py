@@ -14,7 +14,7 @@ class KeyManager:
         self.keys: List[APIKey] = []
 
     def load(self):
-        """서버 시작 시 호출되어 키를 로드합니다."""
+        """Called during server startup to load keys from the JSON file."""
         self.keys = self._load_keys()
 
     def _load_keys(self) -> List[APIKey]:
@@ -34,34 +34,33 @@ class KeyManager:
 
     def _save_keys(self):
         with open(self.file_path, "w", encoding="utf-8") as f:
-            # pydantic 모델을 dict로 변환하여 저장
+            # Convert Pydantic models to dicts for JSON serialization
             json.dump([k.model_dump() for k in self.keys], f, indent=4)
 
     def get_available_key(self) -> Optional[APIKey]:
         """
-        Least Used 알고리즘에 따라 사용 가능한 키를 선택합니다.
+        Selects a key using the Least Used algorithm.
         """
         now = datetime.now().astimezone()
         
-        # 1. 리셋 시점이 지난 키들의 사용량 초기화
+        # 1. Reset usage count for keys whose reset time has passed
         for key in self.keys:
             if key.is_available():
-                # 리셋 시점이 지난 경우 사용량 초기화
                 if key.reset_on:
                     key.reset_usage()
 
-        # 2. 사용 가능한 키만 필터링
+        # 2. Filter for available keys
         available_keys = [k for k in self.keys if k.is_available()]
         
         if not available_keys:
             return None
         
-        # 3. Least Used: 사용량이 가장 적은 키 선택
+        # 3. Least Used: Select the key with the lowest usage count
         selected_key = min(available_keys, key=lambda k: k.usage_count)
         return selected_key
 
     def increment_usage(self, key_value: str):
-        """키 사용 횟수를 증가시키고 저장합니다."""
+        """Increments the usage count of a specific key and saves to file."""
         for key in self.keys:
             if key.key == key_value:
                 key.usage_count += 1
@@ -69,21 +68,20 @@ class KeyManager:
                 break
 
     def mark_as_limited(self, key_value: str, reset_at: datetime):
-        """키를 Rate Limited 상태로 만들고 리셋 시점을 설정합니다."""
+        """Marks a key as limited and sets its reset timestamp."""
         for key in self.keys:
             if key.key == key_value:
                 key.reset_on = reset_at.isoformat()
-                # 리셋되었으므로 사용량은 0으로 초기화될 준비를 함 (다음 get_available_key에서 처리)
                 self._save_keys()
                 break
 
     def add_key(self, key_value: str):
-        """새로운 API 키를 추가합니다."""
+        """Adds a new API key to the pool."""
         if any(k.key == key_value for k in self.keys):
-            return # 이미 존재하는 키
+            return
         
         self.keys.append(APIKey(key=key_value))
         self._save_keys()
 
-# 싱글톤 인스턴스 생성
+# Create a singleton instance
 key_manager = KeyManager()
