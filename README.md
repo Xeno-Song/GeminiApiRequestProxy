@@ -2,6 +2,16 @@
 
 A rolling proxy server designed to distribute requests across multiple Gemini API keys, preventing `429 Too Many Requests` (Rate Limit) errors and ensuring high availability through intelligent key rotation and automatic retries.
 
+## Key Features
+
+- **Model-Specific Rate Limiting**: Quotas are managed per model. If a key hits a limit for `gemini-1.5-flash`, it remains available for `gemini-1.5-pro`.
+- **Least Used Selection**: Automatically selects the key with the lowest overall usage to ensure even distribution of quota.
+- **Intelligent Retries**:
+    - **429 Errors**: Extracts precise retry delays from Google's `RetryInfo` and locks the key only for that specific model.
+    - **500-series Errors**: Immediately rotates to a different key without locking.
+- **Token-as-Key Auth**: Secure access using a proxy token passed via the `key` query parameter or `x-goog-api-key` header.
+- **SSE Streaming Support**: Transparently forwards Server-Sent Events for LLM streaming responses.
+
 ## QuickStart
 
 ### 1. Configuration
@@ -15,13 +25,13 @@ Define your API keys and metadata.
     "key": "YOUR_GEMINI_API_KEY_1",
     "name": "Primary-Key",
     "usage_count": 0,
-    "reset_on": null
+    "model_resets": {}
   },
   {
     "key": "YOUR_GEMINI_API_KEY_2",
     "name": "Backup-Key",
     "usage_count": 0,
-    "reset_on": null
+    "model_resets": {}
   }
 ]
 ```
