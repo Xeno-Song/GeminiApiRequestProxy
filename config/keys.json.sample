@@ -1,0 +1,20 @@
+[
+  {
+    "key": "<user-api-key-1>",
+    "name": "Primary-Key",
+    "usage_count": 0,
+    "reset_on": null
+  },
+  {
+    "key": "<user-api-key-2>",
+    "name": "Backup-Key-1",
+    "usage_count": 150,
+    "reset_on": null
+  },
+  {
+    "key": "<user-api-key-3>",
+    "name": "Backup-Key-2",
+    "usage_count": 1000,
+    "reset_on": "2026-05-22T00:00:00Z"
+  }
+]
