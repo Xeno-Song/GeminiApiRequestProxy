@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project Specific Secrets
+.env
+.env.*
+!.env.example
+keys*.json
+config/.env
+config/keys.json
+config/config.json
+
+# UV
+.python-version
+uv.lock

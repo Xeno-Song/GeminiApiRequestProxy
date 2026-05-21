@@ -1,0 +1,14 @@
+services:
+  gemini-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gemini-proxy-server
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./config:/app/config
+    environment:
+      - PROXY_TOKEN=${PROXY_TOKEN:-default_secure_token_change_me}
+      - DOCKER_ENV=true
+    restart: always
