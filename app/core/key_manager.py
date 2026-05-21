@@ -34,28 +34,17 @@ class KeyManager:
 
     def _save_keys(self):
         with open(self.file_path, "w", encoding="utf-8") as f:
-            # Convert Pydantic models to dicts for JSON serialization
             json.dump([k.model_dump() for k in self.keys], f, indent=4)
 
-    def get_available_key(self) -> Optional[APIKey]:
+    def get_available_key(self, model_name: str) -> Optional[APIKey]:
         """
-        Selects a key using the Least Used algorithm.
+        Selects a key using the Least Used algorithm, considering model-specific limits.
         """
-        now = datetime.now().astimezone()
-        
-        # 1. Reset usage count for keys whose reset time has passed
-        for key in self.keys:
-            if key.is_available():
-                if key.reset_on:
-                    key.reset_usage()
-
-        # 2. Filter for available keys
-        available_keys = [k for k in self.keys if k.is_available()]
+        available_keys = [k for k in self.keys if k.is_available(model_name)]
         
         if not available_keys:
             return None
         
-        # 3. Least Used: Select the key with the lowest usage count
         selected_key = min(available_keys, key=lambda k: k.usage_count)
         return selected_key
 
@@ -67,11 +56,11 @@ class KeyManager:
                 self._save_keys()
                 break
 
-    def mark_as_limited(self, key_value: str, reset_at: datetime):
-        """Marks a key as limited and sets its reset timestamp."""
+    def mark_as_limited(self, key_value: str, model_name: str, reset_at: datetime):
+        """Marks a specific model as limited for a given key."""
         for key in self.keys:
             if key.key == key_value:
-                key.reset_on = reset_at.isoformat()
+                key.model_resets[model_name] = reset_at.isoformat()
                 self._save_keys()
                 break
 
