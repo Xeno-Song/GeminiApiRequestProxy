@@ -114,9 +114,12 @@ async def proxy_handler(request: Request, path: str, client: httpx.AsyncClient):
 
             resp_headers = dict(rp_resp.headers)
             resp_headers["X-Proxy-Key-Index"] = str(key_index)
+            # Remove Content-Encoding and Content-Length as aiter_bytes() decompresses the content
+            resp_headers.pop("Content-Encoding", None)
+            resp_headers.pop("Content-Length", None)
 
             return StreamingResponse(
-                rp_resp.aiter_raw(),
+                rp_resp.aiter_bytes(),
                 status_code=rp_resp.status_code,
                 headers=resp_headers
             )
