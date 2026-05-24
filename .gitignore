@@ -20,3 +20,4 @@ Thumbs.db
 # UV
 .python-version
 uv.lock
+PLAN_LIMIT_BY_LLM_MODEL.md
